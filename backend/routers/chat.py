@@ -47,7 +47,7 @@ async def chat_endpoint(request: Request, data: ChatRequest):
     await add_message(user_id=user_id, sender="user", content=data.message)
 
     # 2️⃣ Retrieve last 4 messages (2 user–assistant pairs)
-    messages = await get_chat_history(user_id=user_id, limit=4)
+    messages = await get_chat_history(user_id=user_id, limit=6)
     # Sort oldest → newest if not already
     messages = sorted(messages, key=lambda m: m.created_at)
 
