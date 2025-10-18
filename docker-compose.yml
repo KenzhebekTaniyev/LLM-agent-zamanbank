@@ -19,3 +19,32 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zaman_backend
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app   # for live reload
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+
+  gradio:
+    build:
+      context: ./gradio-ui
+      dockerfile: Dockerfile
+    container_name: zaman_gradio
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "7860:7860"
+    volumes:
+    - ./gradio-ui:/app   # for live reload
+    depends_on:
+      - backend
