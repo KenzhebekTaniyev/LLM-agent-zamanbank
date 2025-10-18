@@ -13,5 +13,11 @@ langgraph==0.2.36
 # --- LLM / API ---
 langchain-openai
 
+# --- HTTP Client & Data Validation ---
 httpx==0.27.2
 pydantic==2.9.2
+
+# --- Database ORM & Async Support ---
+SQLAlchemy==2.0.34
+asyncpg==0.29.0
+pgvector==0.2.5

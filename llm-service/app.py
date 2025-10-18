@@ -6,78 +6,79 @@ A lightweight LangChain ReAct-style agent that can:
  - List available DB columns
  - Run SELECT queries (read-only)
 """
-
-import json
-import psycopg2
-from psycopg2.extras import RealDictCursor
+import os
 from langchain.chat_models import init_chat_model
 from langchain.tools import tool
 from langgraph.prebuilt import create_react_agent
-from langchain.chat_models import ChatOpenAI  # ✅ works with 0.3.x
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-import os
 
-# -------------------------
-# 🔧 PostgreSQL Connection
-# -------------------------
-DB_CONFIG = {
-    "dbname": "zaman_ai",
-    "user": "aiuser",
-    "password": "aisecret",
-    "host": "zaman_postgres",  # ✅ works from host machine
-    "port": 5432,
-}
 
-# -------------------------
-# 🧰 Tools
-# -------------------------
-@tool
-def list_columns(_: str = "") -> str:
-    """Return the available columns in users, accounts, and transactions tables."""
-    return json.dumps({
-        "users": ["id", "name", "email", "balance", "created_at"],
-        "accounts": ["id", "user_id", "account_type", "balance", "created_at"],
-        "transactions": ["id", "user_id", "amount", "category", "created_at"]
-    }, indent=2, ensure_ascii=False)
-
-@tool
-def database_lookup(sql: str) -> str:
-    """
-    Execute a read-only SQL query.
-    Allowed: SELECT queries only.
-    Returns results as formatted JSON (max 10 rows).
-    """
-    sql = sql.strip()
-    if not sql.lower().startswith("select"):
-        return "❌ Error: Only SELECT queries are allowed."
-
-    if "limit" not in sql.lower():
-        sql += " LIMIT 10;"
-
-    try:
-        with psycopg2.connect(**DB_CONFIG) as conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(sql)
-                rows = cur.fetchall()
-                return json.dumps(rows, indent=2, ensure_ascii=False, default=str)
-    except Exception as e:
-        return f"⚠️ Database error: {e}"
+from tools.operations import (
+    get_user_info,
+    get_user_balance,
+    update_user_info,
+    list_accounts,
+    get_account_details,
+    transfer_between_accounts,
+    add_transaction,
+    list_goals,
+    create_goal,
+    update_goal_progress,
+    list_products,
+    get_product_details,
+)
+from tools.db_lookup import list_columns, database_lookup
+from tools.zaman_info import get_zaman_bank_info
+from tools.user_knowledge import (
+    get_user_knowledge,
+    update_user_knowledge,
+    find_similar_users,
+)
 
 # Register available tools
-tools = [list_columns, database_lookup]
+tools = [
+    # basic zaman bank info
+    get_zaman_bank_info,
+
+    # db_lookup tools
+    list_columns,
+    database_lookup,
+
+    # operation tools
+    get_user_info,
+    get_user_balance,
+    update_user_info,
+    list_accounts,
+    get_account_details,
+    transfer_between_accounts,
+    add_transaction,
+    list_goals,
+    create_goal,
+    update_goal_progress,
+    list_products,
+    get_product_details,
+
+    # user knowledge tools
+    get_user_knowledge,
+    update_user_knowledge,
+    find_similar_users,
+]
+
 
 # -------------------------
 # 🤖 LLM (vLLM backend)
 # -------------------------
+API_KEY = os.getenv("OPENAI_API_KEY", "")
+BASE_URL = os.getenv("OPENAI_BASE_URL", "https://openai-hub.neuraldeep.tech/v1")
+
 model = init_chat_model(
     "gpt-4o-mini",
     model_provider="openai",
-    base_url="https://openai-hub.neuraldeep.tech/v1",
-    api_key="sk-roG3OusRr0TLCHAADks6lw",
+    base_url=BASE_URL,
+    api_key=API_KEY,
     temperature=0.0
 )
-
 
 # -------------------------
 # 🧠 ReAct Agent
@@ -85,24 +86,39 @@ model = init_chat_model(
 agent = create_react_agent(
     model=model,
     tools=tools,
-    state_modifier="You MUST always use the provided tools."
+    state_modifier=(
+        "Вы — ассистент ZamanBank.\n"
+        "Используйте доступные инструменты для получения и управления информацией о счетах пользователей, транзакциях, целях и продуктах.\n"
+        "Если пользователь запрашивает информацию, требующую доступа к базе данных, вызывайте соответствующий инструмент.\n"
+        "Никогда не придумывайте числовые значения; всегда используйте инструменты для получения реальных данных."
+    )
 )
 
-
+# -------------------------
+# 🚀 FastAPI App
 # -------------------------
 app = FastAPI(title="Zaman LLM Service")
 
-API_KEY = os.getenv("OPENAI_API_KEY", "")
-BASE_URL = os.getenv("OPENAI_BASE_URL", "https://openai-hub.neuraldeep.tech/v1")
-
+# --- Request Schema ---
 class ChatRequest(BaseModel):
     user_id: int
     message: str
+    history: list[dict] = []
 
 @app.post("/ask")
 def ask_llm(req: ChatRequest):
+    """
+    Call LangGraph agent with user message + chat history.
+    """
     try:
-        result = agent.invoke({"messages": [{"role": "user", "content": req.message}]})
+        # Build messages list (context + new question)
+        messages = req.history + [
+            {"role": "user", "content": f"user_id: {req.user_id}, message: {req.message}"}
+        ]
+
+        # Run agent synchronously (for now)
+        result = agent.invoke({"messages": messages})
+
         reply = result["messages"][-1].content
         return {"reply": reply}
     except Exception as e:
