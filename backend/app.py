@@ -2,24 +2,28 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import chat
+from routers import chat, api, auth
 
 from dotenv import load_dotenv
 load_dotenv()  # will read .env in the current working dir
 
 import logging
 
-app = FastAPI(title="Law RAG API")
+app = FastAPI(title="Zaman Bank AI", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_origins=[
+        "http://zaman_gradio:7860",
+        "http://localhost:7860",
+        "http://127.0.0.1:7860",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Type"],
-    max_age=86400,
 )
 
 # Mount routers
 app.include_router(chat.router, prefix="/chat", tags=["chat"])
+app.include_router(api.router, prefix="/api", tags=["api"])
+app.include_router(auth.router, prefix="/auth", tags=["auth"])

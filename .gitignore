@@ -35,3 +35,5 @@ lab/data/*
 .env
 
 pgdata/
+init.sql/
+esdata/

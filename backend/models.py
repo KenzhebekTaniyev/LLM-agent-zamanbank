@@ -6,20 +6,23 @@ from db import Base
 
 class User(Base):
     __tablename__ = "users"
+
     id = Column(Integer, primary_key=True)
     name = Column(Text, nullable=False)
     phone = Column(Text)
     balance = Column(Numeric(15, 2), default=0)
     created_at = Column(TIMESTAMP, server_default="now()")
 
-    # existing relationships
+    # 🆕 Authentication fields
+    login = Column(Text, unique=True, nullable=False)
+    password = Column(Text, nullable=False)
+
+    # Relationships
     messages = relationship("Message", back_populates="user", cascade="all, delete")
     goals = relationship("FinancialGoal", back_populates="user", cascade="all, delete")
     accounts = relationship("Account", back_populates="user", cascade="all, delete")
     transactions = relationship("Transaction", back_populates="user", cascade="all, delete")
 
-    # 🧠 add this line
-    knowledge_embeddings = relationship("KnowledgeEmbedding", back_populates="user", cascade="all, delete")
 
 class Message(Base):
     __tablename__ = "messages"
@@ -84,16 +87,3 @@ class Transaction(Base):
     created_at = Column(TIMESTAMP, server_default="now()")
 
     user = relationship("User", back_populates="transactions")
-
-class KnowledgeEmbedding(Base):
-    __tablename__ = "knowledge_embeddings"
-
-    id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"))  # ✅ new link
-    source = Column(Text)
-    content = Column(Text)
-    embedding = Column(Vector(768))
-    meta = Column(JSON)
-    created_at = Column(TIMESTAMP, server_default="now()")
-
-    user = relationship("User", back_populates="knowledge_embeddings")

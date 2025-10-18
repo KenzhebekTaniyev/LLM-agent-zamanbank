@@ -5,18 +5,15 @@ uvicorn[standard]==0.30.6
 # --- Database ORM & Async Support ---
 SQLAlchemy==2.0.34
 asyncpg==0.29.0
-
-# --- PostgreSQL vector extension support (for embeddings) ---
 pgvector==0.2.5
 
 # --- Environment Variables ---
 python-dotenv==1.0.1
 
 # --- Optional utilities ---
-pydantic==2.9.2
-pydantic-settings==2.3.4
-
-# --- (Optional for testing / dev) ---
 httpx==0.27.2
 pytest==8.3.3
 pytest-asyncio==0.24.0
+
+# --- Elasticsearch vector store ---
+elasticsearch==8.14.0
