@@ -1,0 +1,21 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: ankane/pgvector:latest  # includes pgvector extension pre-installed
+    container_name: zaman_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: aiuser
+      POSTGRES_PASSWORD: aisecret
+      POSTGRES_DB: zaman_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # optional initial schema
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
