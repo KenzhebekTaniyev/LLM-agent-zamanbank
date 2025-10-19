@@ -16,15 +16,18 @@ python3 create_knowledge_index.py
 http://zaman_backend:8000/docs
 ```
 🧩 Активные сервисы
+
 Сервис	Назначение	Порт
-🧠 zaman_llm	LLM-сервис: логика общения и reasoning	8090
-⚙️ zaman_backend	Основной API (FastAPI + маршрутизация)	8000
-💬 zaman_gradio	Веб-чат для пользователей	7860
-🗄️ zaman_postgres	База данных PostgreSQL с pgvector	5432
-🔎 zaman_elasticsearch	Хранилище поиска и эмбеддингов	9200
-📊 zaman_kibana	Интерфейс для мониторинга Elasticsearch	5601
-🧠 Архитектура системы
+ - 🧠 zaman_llm	LLM-сервис: логика общения и reasoning	8090
+ - ⚙️ zaman_backend	Основной API (FastAPI + маршрутизация)	8000
+ - 💬 zaman_gradio	Веб-чат для пользователей	7860
+ - 🗄️ zaman_postgres	База данных PostgreSQL с pgvector	5432
+ - 🔎 zaman_elasticsearch	Хранилище поиска и эмбеддингов	9200
+ - 📊 zaman_kibana	Интерфейс для мониторинга Elasticsearch	5601
+ - 🧠 Архитектура системы
+
 📂 README/
+![Alt text](README/architectura.png)
  ┣ 📜 architectura.png      — общая архитектура LLM-сервиса  
  ┣ 📜 database.png          — структура базы данных  
  ┣ 📜 LLM_memory.png        — кратко/долгосрочная память LLM  
