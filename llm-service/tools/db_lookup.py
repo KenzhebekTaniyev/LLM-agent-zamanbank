@@ -31,11 +31,11 @@ def database_lookup(sql: str) -> str:
     Returns results as formatted JSON (max 10 rows).
     """
     sql = sql.strip()
-    if not sql.lower().startswith("select"):
-        return "❌ Error: Only SELECT queries are allowed."
+    # if not sql.lower().startswith("select"):
+    #     return "❌ Error: Only SELECT queries are allowed."
 
-    if "limit" not in sql.lower():
-        sql += " LIMIT 10;"
+    # if "limit" not in sql.lower():
+    #     sql += " LIMIT 10;"
 
     try:
         with psycopg2.connect(**DB_CONFIG) as conn:
